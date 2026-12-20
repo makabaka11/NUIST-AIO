@@ -48,6 +48,7 @@ import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import com.retrsoft.nuistaio.navigation.sukisu.component.FloatingBottomBar
 import com.retrsoft.nuistaio.navigation.sukisu.component.FloatingBottomBarItem
 import com.retrsoft.nuistaio.navigation.sukisu.theme.LocalLiquidDark
+import io.flutter.embedding.android.FlutterImageView
 import io.flutter.embedding.android.FlutterView
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodChannel
@@ -99,6 +100,28 @@ private data class NavConfiguration(
     )
 }
 
+/**
+ * 清空已隐藏的 Hybrid Composition 覆盖层。
+ *
+ * Flutter 内容盖在导航栏上时（push 页面、弹出底部表或对话框），引擎会把这部分内容画进一个
+ * 全屏的 overlay [FlutterImageView]。导航栏常驻时引擎不会释放这些 overlay：不用的 overlay
+ * 只是 GONE 并移出视图树，其 alpha 和最后一帧位图都还在。下次再需要覆盖层，引擎先把它原样
+ * 加回视图树，等新帧栅格化完成后才取新图，中间 Android 可能合成出一帧旧画面，看起来就是
+ * “进入页面时闪一下上一个页面”。
+ *
+ * 对隐藏的 overlay 调用 [FlutterImageView.detachFromRenderer] 会清掉位图并把 alpha 置 0；
+ * 引擎在重新显示它的那一帧会自动重新 attach，不需要额外处理。背景层（[FlutterView.getCurrentImageSurface]）
+ * 是导航栏的采样来源，必须跳过。
+ */
+internal fun clearHiddenOverlaySurfaces(flutter: FlutterView?) {
+    val view = flutter ?: return
+    val background = view.currentImageSurface ?: return
+    for (index in 0 until view.childCount) {
+        val overlay = view.getChildAt(index) as? FlutterImageView ?: continue
+        if (overlay !== background && overlay.visibility != View.VISIBLE) overlay.detachFromRenderer()
+    }
+}
+
 @RequiresApi(33)
 private class ComposeLiquidNavView(
     context: Context, messenger: BinaryMessenger, id: Int, configuration: Map<*, *>
@@ -111,6 +134,7 @@ private class ComposeLiquidNavView(
     private var observer: ViewTreeObserver? = null
     private var disposed = false
     private val preDraw = ViewTreeObserver.OnPreDrawListener {
+        clearHiddenOverlaySurfaces(flutter)
         val source = flutter?.currentImageSurface
         if (source !== backdrop.source || source?.isDirty == true) {
             backdrop.source = source

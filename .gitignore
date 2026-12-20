@@ -11,6 +11,7 @@
 .workbuddy/
 .svn/
 .swiftpm/
+android/build/
 migrate_working_dir/
 docs/
 

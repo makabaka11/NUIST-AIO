@@ -75,6 +75,7 @@ internal class LegacyLiquidNavView(
     private var flutter: FlutterView? = null
     private var observer: ViewTreeObserver? = null
     private val preDraw = ViewTreeObserver.OnPreDrawListener {
+        clearHiddenOverlaySurfaces(flutter)
         // FlutterImageView becomes dirty only when Flutter submits content. No
         // timer or self-perpetuating redraw loop while the page is at rest.
         if (isShown && flutter?.currentImageSurface?.isDirty == true) invalidate()

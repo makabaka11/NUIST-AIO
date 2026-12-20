@@ -129,10 +129,11 @@ class CampusApp extends StatelessWidget {
               elevation: 0,
               labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
             ),
-            // 统一页面转场：缩放 + 淡入。关闭 allowSnapshotting 避免快速
-            // pop+push 时前一页面的 SnapshotWidget 快照残影（miuix 下因
-            // ClipPath/MiuixCard 渲染复杂，残影尤为明显；MD3 下仅首次进入
-            // 新页面时因 widget 构建延迟而产生闪现）。
+            // 统一页面转场：缩放 + 淡入。关闭 allowSnapshotting 后转场期间页面按
+            // 实际内容渲染（按压水波纹等不会在转场中冻结）。它与 Android 上
+            // “进入页面闪现上一页”无关，该问题的处理见
+            // android/app/src/main/kotlin/.../navigation/LiquidNavView.kt 的
+            // clearHiddenOverlaySurfaces。
             pageTransitionsTheme: const PageTransitionsTheme(
               builders: {
                 TargetPlatform.android: ZoomPageTransitionsBuilder(
